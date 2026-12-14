@@ -1,5 +1,5 @@
 $here = Split-Path -Path $MyInvocation.MyCommand.Path -Parent;
-$testRoot  = Split-Path -Path $here -Parent;
+$testRoot = Split-Path -Path $here -Parent;
 $moduleRoot = Split-Path -Path $testRoot -Parent;
 Import-Module "$moduleRoot\PScribo.psm1" -Force;
 
@@ -9,14 +9,14 @@ InModuleScope 'PScribo' {
         BeforeAll {
             $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
             function Get-TestXmlNode {
-                    param
-                    (
-                        [System.Xml.XmlDocument] $XmlDocument,
-                        [System.String] $XPath
-                    )
-                    $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
-                    $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
-                    return ,@($XmlDocument.SelectNodes($XPath, $namespaceManager))
+                param
+                (
+                    [System.Xml.XmlDocument] $XmlDocument,
+                    [System.String] $XPath
+                )
+                $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
+                $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
+                return , @($XmlDocument.SelectNodes($XPath, $namespaceManager))
             }
         }
 
@@ -60,17 +60,16 @@ InModuleScope 'PScribo' {
     Describe 'Plugins\Word\Internal links' {
         BeforeAll {
             $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-            function Get-TestXmlNode
-                {
-                    param
-                    (
-                        [System.Xml.XmlDocument] $XmlDocument,
-                        [System.String] $XPath
-                    )
-                    $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
-                    $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
-                    return ,@($XmlDocument.SelectNodes($XPath, $namespaceManager))
-                }
+            function Get-TestXmlNode {
+                param
+                (
+                    [System.Xml.XmlDocument] $XmlDocument,
+                    [System.String] $XPath
+                )
+                $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
+                $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
+                return , @($XmlDocument.SelectNodes($XPath, $namespaceManager))
+            }
         }
 
 
@@ -126,27 +125,27 @@ InModuleScope 'PScribo' {
 
     Describe 'Plugins\Word\Out-WordDocument (internal links)' {
         $Platform = if ($PSVersionTable.PSEdition -eq 'Core') {
-            if ($IsLinux -or $IsMacOS) {
-                    'Unix'
-                }
-                else {
-                    'Windows'
-                }
+            if ($PSVersionTable.PSEdition -eq 'Core' -and ($IsLinux -or $IsMacOS)) {
+                'Unix'
             }
             else {
                 'Windows'
+            }
+        }
+        else {
+            'Windows'
         }
         BeforeAll {
             $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
             function Get-TestXmlNode {
-                    param
-                    (
-                        [System.Xml.XmlDocument] $XmlDocument,
-                        [System.String] $XPath
-                    )
-                    $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
-                    $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
-                    return ,@($XmlDocument.SelectNodes($XPath, $namespaceManager))
+                param
+                (
+                    [System.Xml.XmlDocument] $XmlDocument,
+                    [System.String] $XPath
+                )
+                $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
+                $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
+                return , @($XmlDocument.SelectNodes($XPath, $namespaceManager))
             }
             $testPath = Join-Path -Path $TestDrive -ChildPath ('pscribo-ilinks-{0}' -f [System.Guid]::NewGuid())
             $null = New-Item -Path $testPath -ItemType Directory
@@ -164,23 +163,19 @@ InModuleScope 'PScribo' {
             $file = Out-WordDocument -Document $document -Path $testPath
             Add-Type -AssemblyName 'System.IO.Compression.FileSystem'
             $zip = [System.IO.Compression.ZipFile]::OpenRead($file.FullName)
-            try
-            {
+            try {
                 $names = $zip.Entries | Where-Object { $_.FullName -like '*.xml' -or $_.FullName -like '*.rels' }
-                foreach ($entry in $names)
-                {
+                foreach ($entry in $names) {
                     $reader = New-Object -TypeName 'System.IO.StreamReader' -ArgumentList $entry.Open()
                     $xml = New-Object -TypeName 'System.Xml.XmlDocument'
                     { $xml.LoadXml($reader.ReadToEnd()) } | Should -Not -Throw
                     $reader.Dispose()
-                    if ($entry.FullName -eq 'word/document.xml')
-                    {
+                    if ($entry.FullName -eq 'word/document.xml') {
                         $documentXml = $xml
                     }
                 }
             }
-            finally
-            {
+            finally {
                 $zip.Dispose()
             }
 
@@ -190,15 +185,13 @@ InModuleScope 'PScribo' {
             $anchors = @(Get-TestXmlNode -XmlDocument $documentXml -XPath '//w:hyperlink/@w:anchor' | ForEach-Object { $_.Value })
 
             $anchors.Count | Should -Be 3
-            foreach ($anchor in $anchors)
-            {
+            foreach ($anchor in $anchors) {
                 $bookmarkNames -contains $anchor | Should -Be $true
             }
             @($bookmarkIds | Select-Object -Unique).Count | Should -Be $bookmarkIds.Count
             @($bookmarkNames | Select-Object -Unique).Count | Should -Be $bookmarkNames.Count
             (Get-TestXmlNode -XmlDocument $documentXml -XPath '//w:bookmarkEnd').Count | Should -Be $bookmarks.Count
-            foreach ($name in $bookmarkNames)
-            {
+            foreach ($name in $bookmarkNames) {
                 $name | Should -Match '^[A-Za-z][A-Za-z0-9_]{0,39}$'
             }
         }
@@ -206,13 +199,11 @@ InModuleScope 'PScribo' {
         It 'opens in Word when Word is available' -Skip:$($Platform -eq 'Unix') {
             $word = $null
             try { $word = New-Object -ComObject 'Word.Application' -ErrorAction Stop } catch { }
-            if ($null -eq $word)
-            {
+            if ($null -eq $word) {
                 Set-TestInconclusive -Message 'Word COM is not available.'
                 return
             }
-            try
-            {
+            try {
                 $document = Document -Name 'WordOpen' {
                     Paragraph { Link -Anchor 'a' -Text 'Go' }
                     Section -Name 'A' -Id 'a' { }
@@ -222,8 +213,7 @@ InModuleScope 'PScribo' {
                 $opened.Hyperlinks.Count | Should -Be 1
                 $opened.Close($false)
             }
-            finally
-            {
+            finally {
                 $word.Quit()
             }
         }
@@ -232,17 +222,16 @@ InModuleScope 'PScribo' {
     Describe 'Plugins\Html\Internal links' {
         BeforeAll {
             $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-            function Get-TestXmlNode
-                {
-                    param
-                    (
-                        [System.Xml.XmlDocument] $XmlDocument,
-                        [System.String] $XPath
-                    )
-                    $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
-                    $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
-                    return ,@($XmlDocument.SelectNodes($XPath, $namespaceManager))
-                }
+            function Get-TestXmlNode {
+                param
+                (
+                    [System.Xml.XmlDocument] $XmlDocument,
+                    [System.String] $XPath
+                )
+                $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
+                $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
+                return , @($XmlDocument.SelectNodes($XPath, $namespaceManager))
+            }
         }
 
 
@@ -283,17 +272,16 @@ InModuleScope 'PScribo' {
     Describe 'Plugins\Text\Internal links' {
         BeforeAll {
             $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-            function Get-TestXmlNode
-                {
-                    param
-                    (
-                        [System.Xml.XmlDocument] $XmlDocument,
-                        [System.String] $XPath
-                    )
-                    $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
-                    $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
-                    return ,@($XmlDocument.SelectNodes($XPath, $namespaceManager))
-                }
+            function Get-TestXmlNode {
+                param
+                (
+                    [System.Xml.XmlDocument] $XmlDocument,
+                    [System.String] $XPath
+                )
+                $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
+                $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
+                return , @($XmlDocument.SelectNodes($XPath, $namespaceManager))
+            }
         }
 
 
@@ -347,17 +335,16 @@ InModuleScope 'PScribo' {
     Describe 'Plugins\Json\Internal links' {
         BeforeAll {
             $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-            function Get-TestXmlNode
-                {
-                    param
-                    (
-                        [System.Xml.XmlDocument] $XmlDocument,
-                        [System.String] $XPath
-                    )
-                    $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
-                    $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
-                    return ,@($XmlDocument.SelectNodes($XPath, $namespaceManager))
-                }
+            function Get-TestXmlNode {
+                param
+                (
+                    [System.Xml.XmlDocument] $XmlDocument,
+                    [System.String] $XPath
+                )
+                $namespaceManager = New-Object -TypeName 'System.Xml.XmlNamespaceManager' -ArgumentList $XmlDocument.NameTable
+                $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
+                return , @($XmlDocument.SelectNodes($XPath, $namespaceManager))
+            }
         }
 
 

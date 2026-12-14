@@ -12,7 +12,7 @@ function ConvertTo-Image {
     )
     process {
         try {
-            if ($IsLinux -or $IsMacOS) {
+            if ($PSVersionTable.PSEdition -eq 'Core' -and ($IsLinux -or $IsMacOS)) {
                 $memoryStream = [System.IO.MemoryStream]::new($Bytes)
                 [SkiaSharp.SKImage] $image = [SkiaSharp.SKImage]::FromEncodedData($memoryStream)
                 Write-Output -InputObject $image

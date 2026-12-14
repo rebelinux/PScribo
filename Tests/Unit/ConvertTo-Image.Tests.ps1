@@ -9,16 +9,16 @@ InModuleScope -ModuleName 'PScribo' -ScriptBlock {
 
     Describe -Name 'ConvertTo-Image' {
         $Platform = if ($PSVersionTable.PSEdition -eq 'Core') {
-            if ($IsLinux -or $IsMacOS) {
-                    'Unix'
-                }
-                else {
-                    'Windows'
-                }
+            if ($PSVersionTable.PSEdition -eq 'Core' -and ($IsLinux -or $IsMacOS)) {
+                'Unix'
             }
             else {
                 'Windows'
             }
+        }
+        else {
+            'Windows'
+        }
         BeforeAll {
             $testRoot = Split-Path -Path $PSScriptRoot -Parent
         }

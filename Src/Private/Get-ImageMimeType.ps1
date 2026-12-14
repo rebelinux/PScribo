@@ -13,7 +13,7 @@ function Get-ImageMimeType {
     )
     process {
         # Check if running on Unix and ImageSharp is available
-        if ($IsLinux -or $IsMacOS) {
+        if ($PSVersionTable.PSEdition -eq 'Core' -and ($IsLinux -or $IsMacOS)) {
             # Use SkiaSharp's encoded image format on Unix systems
             $codec = [SkiaSharp.SKCodec]::Create($Image.EncodedData)
             $format = $codec.EncodedFormat

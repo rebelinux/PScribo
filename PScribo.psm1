@@ -14,7 +14,7 @@ if (-not (Test-Path -Path 'Variable:\localized')) {
     Import-LocalizedData @importLocalizedDataParams -ErrorAction Stop
 }
 
-if ($IsLinux -or $IsMacOS) {
+if ($PSVersionTable.PSEdition -eq 'Core' -and ($IsLinux -or $IsMacOS)) {
     try {
         # Get assemblies files and import them
         $assemblyName = @(Get-ChildItem -Path ("$PSScriptRoot{0}Src{0}Bin{0}Assemblies{0}*.dll" -f [System.IO.Path]::DirectorySeparatorChar) -ErrorAction SilentlyContinue)
